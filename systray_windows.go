@@ -254,7 +254,7 @@ func (t *winTray) setIcon(src string) error {
 
 	const NIF_ICON = 0x00000002
 
-	h, err := t.loadIconFrom(src)
+	h, err := t.loadIconFrom(src, true)
 	if err != nil {
 		return err
 	}
@@ -797,7 +797,9 @@ func (t *winTray) getVisibleItemIndex(parent, val uint32) int {
 
 // Loads an image from file to be shown in tray or menu item.
 // LoadImage: https://msdn.microsoft.com/en-us/library/windows/desktop/ms648045(v=vs.85).aspx
-func (t *winTray) loadIconFrom(src string) (windows.Handle, error) {
+// When small is true the icon is loaded at the small icon size (SM_CXSMICON x SM_CYSMICON),
+// so that Windows picks the frame of a multi-frame .ico drawn for the current display scaling.
+func (t *winTray) loadIconFrom(src string, small bool) (windows.Handle, error) {
 	if !wt.isReady() {
 		return 0, ErrTrayNotReadyYet
 	}
@@ -806,29 +808,44 @@ func (t *winTray) loadIconFrom(src string) (windows.Handle, error) {
 	const LR_LOADFROMFILE = 0x00000010 // Loads the stand-alone image from the file
 	const LR_DEFAULTSIZE = 0x00000040  // Loads default-size icon for windows(SM_CXICON x SM_CYICON) if cx, cy are set to zero
 
-	// Save and reuse handles of loaded images
+	const SM_CXSMICON = 49
+	const SM_CYSMICON = 50
+
+	// Save and reuse handles of loaded images. The same file loaded at both sizes
+	// gets two handles, so the key names the size.
+	key := src
+	if small {
+		key = src + "|small"
+	}
 	t.muLoadedImages.RLock()
-	h, ok := t.loadedImages[src]
+	h, ok := t.loadedImages[key]
 	t.muLoadedImages.RUnlock()
 	if !ok {
 		srcPtr, err := windows.UTF16PtrFromString(src)
 		if err != nil {
 			return 0, err
 		}
+		var cx, cy uintptr
+		flags := uintptr(LR_LOADFROMFILE | LR_DEFAULTSIZE)
+		if small {
+			cx, _, _ = pGetSystemMetrics.Call(SM_CXSMICON)
+			cy, _, _ = pGetSystemMetrics.Call(SM_CYSMICON)
+			flags = LR_LOADFROMFILE
+		}
 		res, _, err := pLoadImage.Call(
 			0,
 			uintptr(unsafe.Pointer(srcPtr)),
 			IMAGE_ICON,
-			0,
-			0,
-			LR_LOADFROMFILE|LR_DEFAULTSIZE,
+			cx,
+			cy,
+			flags,
 		)
 		if res == 0 {
 			return 0, err
 		}
 		h = windows.Handle(res)
 		t.muLoadedImages.Lock()
-		t.loadedImages[src] = h
+		t.loadedImages[key] = h
 		t.muLoadedImages.Unlock()
 	}
 	return h, nil
@@ -1046,7 +1063,7 @@ func (item *MenuItem) SetIcon(iconBytes []byte) {
 // SetIconFromFilePath sets the icon of a menu item from a file path.
 // iconFilePath should be the path to a .ico for windows and .ico/.jpg/.png for other platforms.
 func (item *MenuItem) SetIconFromFilePath(iconFilePath string) error {
-	h, err := wt.loadIconFrom(iconFilePath)
+	h, err := wt.loadIconFrom(iconFilePath, false)
 	if err != nil {
 		return fmt.Errorf("unable to load icon from file: %s", err)
 	}
