@@ -89,6 +89,10 @@ withParentMenuId: (int)theParentMenuId
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification
 {
+  // A tray program that runs outside an app bundle has no LSUIElement key in an
+  // Info.plist, so without this call macOS shows a Dock icon for it.
+  [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyAccessory];
+
   self->statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
 
   self->menu = [[NSMenu alloc] init];
