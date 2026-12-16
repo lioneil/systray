@@ -226,7 +226,7 @@ func nativeStart() {
 		Interfaces: []introspect.Interface{
 			introspect.IntrospectData,
 			prop.IntrospectData,
-			notifier.IntrospectDataStatusNotifierItem,
+			itemIntrospectData(),
 		},
 	}
 	err = conn.Export(introspect.NewIntrospectable(&node), path,
@@ -257,6 +257,26 @@ func nativeStart() {
 	instance.lock.Unlock()
 
 	go stayRegistered()
+}
+
+// itemIntrospectData describes the item's interface. A tray with no tap handler
+// is a menu only, so it leaves Activate and SecondaryActivate out: the GNOME
+// AppIndicator extension reads them from the introspection, ignores ItemIsMenu,
+// and holds every left click for the double-click time when Activate is listed.
+func itemIntrospectData() introspect.Interface {
+	data := notifier.IntrospectDataStatusNotifierItem
+	if tappedLeft != nil || tappedRight != nil {
+		return data
+	}
+	methods := make([]introspect.Method, 0, len(data.Methods))
+	for _, m := range data.Methods {
+		if m.Name == "Activate" || m.Name == "SecondaryActivate" {
+			continue
+		}
+		methods = append(methods, m)
+	}
+	data.Methods = methods
+	return data
 }
 
 func register() bool {
