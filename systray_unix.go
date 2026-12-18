@@ -53,7 +53,7 @@ func SetIcon(iconBytes []byte) {
 }
 
 // SetIcons sets the systray icon from several images of the same icon at different sizes.
-// A Linux tray host picks the size its panel shows.
+// A Linux tray host picks the size its panel shows. With no image it clears the icon.
 func SetIcons(icons ...[]byte) {
 	instance.lock.Lock()
 	instance.iconData = icons

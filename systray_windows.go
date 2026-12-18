@@ -997,7 +997,7 @@ func SetIcon(iconBytes []byte) {
 	}
 }
 
-// macOS and Windows take one image, so SetIcons sets the first.
+// SetIcons sets the icon from the first image, since macOS and Windows take one.
 func SetIcons(icons ...[]byte) {
 	if len(icons) == 0 {
 		return
