@@ -35,14 +35,6 @@ func (item *MenuItem) SetIcon(iconBytes []byte) {
 	C.setMenuItemIcon(cstr, (C.int)(len(iconBytes)), C.int(item.id), false)
 }
 
-// macOS and Windows take one image, so SetIcons sets the first.
-func SetIcons(icons ...[]byte) {
-	if len(icons) == 0 {
-		return
-	}
-	SetIcon(icons[0])
-}
-
 // SetIconFromFilePath sets the icon of a menu item from a file path.
 // iconFilePath should be the path to a .ico for windows and .ico/.jpg/.png for other platforms.
 func (item *MenuItem) SetIconFromFilePath(iconFilePath string) error {
@@ -99,6 +91,14 @@ func setInternalLoop(internal bool) {
 func SetIcon(iconBytes []byte) {
 	cstr := (*C.char)(unsafe.Pointer(&iconBytes[0]))
 	C.setIcon(cstr, (C.int)(len(iconBytes)), false)
+}
+
+// SetIcons sets the icon from the first image, since macOS and Windows take one.
+func SetIcons(icons ...[]byte) {
+	if len(icons) == 0 {
+		return
+	}
+	SetIcon(icons[0])
 }
 
 // SetIconFromFilePath sets the systray icon from a file path.
