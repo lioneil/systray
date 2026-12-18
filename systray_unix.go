@@ -49,8 +49,14 @@ func SetTemplateIcon(templateIconBytes []byte, regularIconBytes []byte) {
 // iconBytes should be the content of .ico for windows and .ico/.jpg/.png
 // for other platforms.
 func SetIcon(iconBytes []byte) {
+	SetIcons(iconBytes)
+}
+
+// SetIcons sets the systray icon from several images of the same icon at different sizes.
+// A Linux tray host picks the size its panel shows.
+func SetIcons(icons ...[]byte) {
 	instance.lock.Lock()
-	instance.iconData = iconBytes
+	instance.iconData = icons
 	props := instance.props
 	conn := instance.conn
 	defer instance.lock.Unlock()
@@ -60,7 +66,7 @@ func SetIcon(iconBytes []byte) {
 	}
 
 	props.SetMust("org.kde.StatusNotifierItem", "IconPixmap",
-		[]PX{convertToPixels(iconBytes)})
+		convertToPixmaps(icons))
 	if conn == nil {
 		return
 	}
@@ -316,7 +322,7 @@ type tray struct {
 	conn *dbus.Conn
 
 	// icon data for the main systray icon
-	iconData []byte
+	iconData [][]byte
 	// title and tooltip state
 	title, tooltipTitle string
 
@@ -367,7 +373,7 @@ func (t *tray) createPropSpec() map[string]map[string]*prop.Prop {
 				Callback: nil,
 			},
 			"IconPixmap": {
-				Value:    []PX{convertToPixels(t.iconData)},
+				Value:    convertToPixmaps(t.iconData),
 				Writable: true,
 				Emit:     prop.EmitTrue,
 				Callback: nil,
@@ -412,6 +418,17 @@ type tooltip = struct {
 	V1 []PX   // icons
 	V2 string // title
 	V3 string // description
+}
+
+// convertToPixmaps returns one pixmap for each image that decodes.
+func convertToPixmaps(icons [][]byte) []PX {
+	pixmaps := make([]PX, 0, len(icons))
+	for _, data := range icons {
+		if px := convertToPixels(data); len(px.Pix) > 0 {
+			pixmaps = append(pixmaps, px)
+		}
+	}
+	return pixmaps
 }
 
 func convertToPixels(data []byte) PX {

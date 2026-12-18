@@ -35,6 +35,14 @@ func (item *MenuItem) SetIcon(iconBytes []byte) {
 	C.setMenuItemIcon(cstr, (C.int)(len(iconBytes)), C.int(item.id), false)
 }
 
+// macOS and Windows take one image, so SetIcons sets the first.
+func SetIcons(icons ...[]byte) {
+	if len(icons) == 0 {
+		return
+	}
+	SetIcon(icons[0])
+}
+
 // SetIconFromFilePath sets the icon of a menu item from a file path.
 // iconFilePath should be the path to a .ico for windows and .ico/.jpg/.png for other platforms.
 func (item *MenuItem) SetIconFromFilePath(iconFilePath string) error {
