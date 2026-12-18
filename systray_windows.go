@@ -1014,6 +1014,14 @@ func SetIcon(iconBytes []byte) {
 	}
 }
 
+// macOS and Windows take one image, so SetIcons sets the first.
+func SetIcons(icons ...[]byte) {
+	if len(icons) == 0 {
+		return
+	}
+	SetIcon(icons[0])
+}
+
 // SetIconFromFilePath sets the systray icon from a file path.
 // iconFilePath should be the path to a .ico for windows and .ico/.jpg/.png for other platforms.
 func SetIconFromFilePath(iconFilePath string) error {
